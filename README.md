@@ -64,15 +64,15 @@ The entry in `bunker_service_sites` of `home-server`:
 ```yaml
 dawarich:
   options:
-    REVERSE_PROXY_WS: true
-    # Imports upload with PUT, and the map edits with PATCH and DELETE.
-    ALLOWED_METHODS: "GET|POST|HEAD|PUT|PATCH|DELETE"
-    MAX_CLIENT_SIZE: 1G
-    # ModSecurity reads the first 128K of a JSON upload and passes the rest.
-    MODSECURITY_SEC_REQUEST_BODY_LIMIT_ACTION: ProcessPartial
-    # CRS rule 953100 finds PHP error text in Dawarich's pages and cuts them off.
-    CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100
+    ALLOWED_METHODS: "GET|POST|HEAD"
+    MAX_CLIENT_SIZE: 1m
+    BLACKLIST_URI: ^(?!/api/v1/(traccar/points|health)$)
 ```
+
+The site serves the phone's endpoint and the health probe alone and answers 403
+to every other path. That includes Rails' own routes, such as
+`/rails/active_storage/direct_uploads`, which work without a login. Use the
+login, the map and imports through the loopback port with an SSH tunnel.
 
 A phone reports to `https://<hostname>/api/v1/<endpoint>?api_key=<key>`; the
 key is on the account page, `/users/edit`.
