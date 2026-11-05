@@ -74,13 +74,15 @@ to every other path. That includes Rails' own routes, such as
 `/rails/active_storage/direct_uploads`, which work without a login. Use the
 login, the map and imports through the loopback port with an SSH tunnel.
 
-A phone reports to `https://<hostname>/api/v1/<endpoint>?api_key=<key>`; the
-key is on the account page, `/users/edit`.
+A phone posts to `https://<hostname>/api/v1/traccar/points?api_key=<key>`. The
+key is on the account page, `/users/edit`, and works like a password.
 
-| App | Endpoint | Body |
-|---|---|---|
-| OwnTracks (HTTP mode) | `owntracks/points` | OwnTracks JSON |
-| Traccar Client, or any app with a custom URL | `traccar/points` | Form POST: `lat`, `lon`, `timestamp` (Unix seconds), optional `accuracy`, `altitude`, `speed`, `bearing`, `batt` |
+| App | Body |
+|---|---|
+| Traccar Client, or any app with a custom URL | Form POST: `lat`, `lon`, `timestamp` (Unix seconds), optional `accuracy`, `altitude`, `speed`, `bearing`, `batt` |
+
+Another endpoint, such as `owntracks/points`, needs its own path in
+`BLACKLIST_URI`.
 
 ## Role contract
 
