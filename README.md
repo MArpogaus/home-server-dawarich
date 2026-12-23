@@ -20,6 +20,7 @@ The service follows the configuration interface in
 |---|---|---|
 | `dawarich_service_db_password` | required | Password of the database user `dawarich`, in hex: `openssl rand -hex 32` |
 | `dawarich_service_secret_key_base` | required | Rails secret that signs the sessions and derives the key for stored API keys; keep it after the first start: `openssl rand -hex 64` |
+| `dawarich_service_otp_primary_key`, `dawarich_service_otp_deterministic_key`, `dawarich_service_otp_key_derivation_salt` | required | Encryption keys of the two-factor secrets and of stored credentials; keep them after the first start: `openssl rand -hex 32` each |
 | `dawarich_service_hostname` | empty | The public hostname; without it the app answers on `127.0.0.1` alone |
 | `dawarich_service_config` | `{}` | Dawarich's environment, merged over `dawarich_service_config_defaults` |
 | `dawarich_service_memory` | `{}` | Memory ceilings per container |
@@ -54,8 +55,9 @@ threads.
   new writes instead of dropping jobs or being killed.
 - Reverse geocoding needs a provider, such as `PHOTON_API_HOST`. A provider
   key goes on the admin page `/admin/settings`, which stores it encrypted.
-- Two-factor login and mail need secrets in the config, which carries none, so
-  they stay off.
+- Each user turns on two-factor login at `/settings/two_factor`.
+- Mail needs a secret in the config, which carries none, so it stays off. A
+  forgotten password needs the Rails console.
 
 ## Proxy site and phones
 
@@ -64,15 +66,27 @@ The entry in `bunker_service_sites` of `home-server`:
 ```yaml
 dawarich:
   options:
-    ALLOWED_METHODS: "GET|POST|HEAD"
+    REVERSE_PROXY_WS: true
+    ALLOWED_METHODS: "GET|POST|HEAD|PUT|PATCH|DELETE"
     MAX_CLIENT_SIZE: 1m
-    BLACKLIST_URI: ^(?!/api/v1/(traccar/points|health)$)
+    BAD_BEHAVIOR_STATUS_CODES: "400 401 403 405 444"
+    BLACKLIST_URI: ^/+(rails|setup|api-docs|sidekiq|admin|metrics|auth|s|shared|api/v1/(auth|shared))(/|\.|$)
+    CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100
+  limit_req_urls:
+    - {url: ^/assets/, rate: 100r/s}
+    - {url: ^/api/v1/, rate: 30r/s}
 ```
 
-The site serves the phone's endpoint and the health probe alone and answers 403
-to every other path. That includes Rails' own routes, such as
-`/rails/active_storage/direct_uploads`, which work without a login. Use the
-login, the map and imports through the loopback port with an SSH tunnel.
+- `BLACKLIST_URI` answers 403 to the paths that work without a login, such as
+  `/rails/active_storage/direct_uploads`, which stores files for anyone. It
+  also closes shared links, the first-admin setup, the API docs and the admin
+  pages.
+- Imports and file downloads use `/rails/`. Use them through the loopback port
+  with an SSH tunnel.
+- CRS rule 953100 finds PHP error text in Dawarich's pages and cuts them off.
+- Turn on two-factor login before the site goes live.
+- To serve a phone alone, set `BLACKLIST_URI` to
+  `^(?!/api/v1/(traccar/points|health)$)`.
 
 A phone posts to `https://<hostname>/api/v1/traccar/points?api_key=<key>`. The
 key is on the account page, `/users/edit`, and works like a password.
@@ -80,9 +94,6 @@ key is on the account page, `/users/edit`, and works like a password.
 | App | Body |
 |---|---|
 | Traccar Client, or any app with a custom URL | Form POST: `lat`, `lon`, `timestamp` (Unix seconds), optional `accuracy`, `altitude`, `speed`, `bearing`, `batt` |
-
-Another endpoint, such as `owntracks/points`, needs its own path in
-`BLACKLIST_URI`.
 
 ## Role contract
 
