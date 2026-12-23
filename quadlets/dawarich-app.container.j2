@@ -7,6 +7,9 @@ ContainerName=dawarich-app
 EnvironmentFile=./configs/dawarich.env
 Secret=dawarich_service_db_password,type=env,target=DATABASE_PASSWORD
 Secret=dawarich_service_secret_key_base,type=env,target=SECRET_KEY_BASE
+Secret=dawarich_service_otp_primary_key,type=env,target=OTP_ENCRYPTION_PRIMARY_KEY
+Secret=dawarich_service_otp_deterministic_key,type=env,target=OTP_ENCRYPTION_DETERMINISTIC_KEY
+Secret=dawarich_service_otp_key_derivation_salt,type=env,target=OTP_ENCRYPTION_KEY_DERIVATION_SALT
 Volume={{ service_home }}/data/public:/var/app/public:z
 Volume={{ service_home }}/data/watched:/var/app/tmp/imports/watched:z
 Volume={{ service_home }}/data/storage:/var/app/storage:z

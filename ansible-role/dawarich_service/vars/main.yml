@@ -25,9 +25,15 @@ quadlet_service_required:
   service_port: '^[0-9]+$'
   dawarich_service_db_password: '^[0-9a-f]{32,}$'
   dawarich_service_secret_key_base: '^[0-9a-f]{64,}$'
+  dawarich_service_otp_primary_key: '^[0-9a-f]{64}$'
+  dawarich_service_otp_deterministic_key: '^[0-9a-f]{64}$'
+  dawarich_service_otp_key_derivation_salt: '^[0-9a-f]{64}$'
 quadlet_service_secrets:
   dawarich_service_db_password: "{{ dawarich_service_db_password }}"
   dawarich_service_secret_key_base: "{{ dawarich_service_secret_key_base }}"
+  dawarich_service_otp_primary_key: "{{ dawarich_service_otp_primary_key }}"
+  dawarich_service_otp_deterministic_key: "{{ dawarich_service_otp_deterministic_key }}"
+  dawarich_service_otp_key_derivation_salt: "{{ dawarich_service_otp_key_derivation_salt }}"
 quadlet_service_memory: "{{ dawarich_service_memory_defaults | combine(dawarich_service_memory) }}"
 quadlet_service_cpu: "{{ dawarich_service_cpu_defaults | combine(dawarich_service_cpu) }}"
 quadlet_service_db_dump:

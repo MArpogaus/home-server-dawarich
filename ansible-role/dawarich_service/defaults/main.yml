@@ -5,6 +5,9 @@ dawarich_service_redis_image: "docker.io/library/redis:8-alpine"
 
 dawarich_service_db_password: ""
 dawarich_service_secret_key_base: ""
+dawarich_service_otp_primary_key: ""
+dawarich_service_otp_deterministic_key: ""
+dawarich_service_otp_key_derivation_salt: ""
 
 dawarich_service_hostname: ""
 
