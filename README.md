@@ -102,6 +102,7 @@ dawarich:
     INTERCEPTED_ERROR_CODES: "400 403 404 405 413 429 500 501 502 503 504"
     BLACKLIST_URI: ^/+(rails|setup|api-docs|sidekiq|admin|metrics|auth|shared|api/v1/auth)(/|\.|$)
     CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100 953120
+    CUSTOM_CONF_MODSEC_DAWARICH_SESSION: SecRuleUpdateTargetByTag OWASP_CRS "!REQUEST_COOKIES:_dawarich_session"
   limit_req_urls:
     - {url: ^/assets/, rate: 500r/s}
     - {url: ^/maps/, rate: 100r/s}
@@ -122,6 +123,9 @@ dawarich:
   with an SSH tunnel.
 - CRS rules 953100 and 953120 find PHP text in Dawarich's pages and in its map
   file of the countries, and cut them off.
+- The session cookie is encrypted, so its text is random. Now and then it looks
+  like an SQL injection to the CRS, which then refuses every page. The second
+  rule keeps the CRS out of this one cookie.
 - A page loads over 300 script files at once, more than BunkerWeb's default of
   100 HTTP/2 streams per address. Each open tab keeps WebSockets, which count
   as HTTP/1 connections.
