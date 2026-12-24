@@ -142,11 +142,10 @@ key is on the account page, `/users/edit`, and works like a password.
 
 The contract is in `home-server-template/README.md`.
 
-## LLM coding tools
+## Use of LLM Coding Tools
 
-LLM-based coding tools write most of the code and documentation of this
-project. The maintainer sets the goals and the design, reviews every change and
-is responsible for it. Each change runs on a VM before it reaches a host.
+This project was developed with the help of LLM coding assistants. The authors
+reviewed and take responsibility for all content.
 
 ## License
 
