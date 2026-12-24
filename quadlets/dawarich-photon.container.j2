@@ -11,3 +11,6 @@ HealthCmd=curl -sfo /dev/null http://127.0.0.1:2322/status
 HealthInterval=30s
 HealthStartPeriod=300s
 HealthOnFailure=kill
+
+[Service]
+SuccessExitStatus=143
