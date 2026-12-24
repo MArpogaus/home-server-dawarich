@@ -88,28 +88,8 @@ the memory ceiling is the Java heap.
 
 ## Proxy site and phones
 
-The entry in `bunker_service_sites` of `home-server`:
-
-```yaml
-dawarich:
-  options:
-    REVERSE_PROXY_WS: true
-    ALLOWED_METHODS: "GET|POST|HEAD|PUT|PATCH|DELETE"
-    MAX_CLIENT_SIZE: 1m
-    LIMIT_CONN_MAX_HTTP1: 50
-    LIMIT_CONN_MAX_HTTP2: 300
-    BAD_BEHAVIOR_STATUS_CODES: "400 401 403 405 444"
-    BAD_BEHAVIOR_THRESHOLD: 25
-    INTERCEPTED_ERROR_CODES: "400 403 404 405 413 429 500 501 502 503 504"
-    BLACKLIST_URI: ^/+(rails|setup|api-docs|sidekiq|admin|metrics|auth|shared|api/v1/auth)(/|\.|$)
-    CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100 953120
-    CUSTOM_CONF_MODSEC_DAWARICH_SESSION: SecRuleUpdateTargetByTag OWASP_CRS "!REQUEST_COOKIES:_dawarich_session"
-  limit_req_urls:
-    - {url: ^/assets/, rate: 500r/s}
-    - {url: ^/maps/, rate: 100r/s}
-    - {url: ^/cable, rate: 10r/s}
-    - {url: ^/api/v1/, rate: 30r/s}
-```
+`examples/vm/group_vars/all/vars.yml` of `home-server` has the entry `dawarich`
+of `bunker_service_sites`. Copy it to your deployment.
 
 - `BLACKLIST_URI` answers 403 to the paths that work without a login, such as
   `/rails/active_storage/direct_uploads`, which stores files for anyone. It
@@ -125,8 +105,8 @@ dawarich:
 - CRS rules 953100 and 953120 find PHP text in Dawarich's pages and in its map
   file of the countries, and cut them off.
 - The session cookie is encrypted, so its text is random. Now and then it looks
-  like an SQL injection to the CRS, which then refuses every page. The second
-  rule keeps the CRS out of this one cookie.
+  like an SQL injection to the CRS, which then refuses every page.
+  `CUSTOM_CONF_MODSEC_DAWARICH_SESSION` keeps the CRS out of this one cookie.
 - A page loads over 300 script files at once, more than BunkerWeb's default of
   100 HTTP/2 streams per address. Each open tab keeps WebSockets, which count
   as HTTP/1 connections.
