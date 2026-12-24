@@ -7,7 +7,7 @@ PostGIS and draws it on a map.
 | Container | Job | Default memory ceiling |
 |---|---|---|
 | dawarich-db | PostgreSQL with PostGIS | 512M |
-| dawarich-redis | Job queue and cache | 128M |
+| dawarich-redis | Job queue and cache | 256M |
 | dawarich-app | Rails web app and API on the loopback port | 1G |
 | dawarich-sidekiq | Background jobs, such as imports and stats | 1G |
 | dawarich-photon | Address lookup, only with a database ("Address lookup") | 2G |
@@ -53,7 +53,8 @@ threads.
 - Before each snapshot, `pg_dumpall` writes the database into the service
   subvolume, so the snapshot holds a consistent copy.
 - Redis holds Sidekiq's job queue. At 3/4 of its memory ceiling it refuses
-  new writes instead of dropping jobs or being killed.
+  new writes instead of dropping jobs or being killed. It also keeps each
+  answer of Photon for a day, about 60 MB per 100,000 points.
 - An outside provider for the address lookup receives every position. Its key
   goes on the admin page `/admin/settings`, which stores it encrypted.
 - Each user turns on two-factor login at `/settings/two_factor`.

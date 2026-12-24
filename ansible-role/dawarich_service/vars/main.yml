@@ -18,7 +18,7 @@ dawarich_service_memory_defaults:
   app: 1G
   sidekiq: 1G
   db: 512M
-  redis: 128M
+  redis: 256M
   photon: 2G
 dawarich_service_cpu_defaults: {}
 
