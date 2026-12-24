@@ -1,8 +1,8 @@
 ---
-dawarich_service_app_image: "docker.io/freikin/dawarich:1.26.1"
+dawarich_service_app_image: "docker.io/freikin/dawarich:1.26.1@sha256:a954e5b3a8a47dfe5ddc28cce8a840ae02cdd16ceda399ec0ad26366bfb6d737"
 dawarich_service_db_image: "docker.io/postgis/postgis:17-3.5-alpine"
 dawarich_service_redis_image: "docker.io/library/redis:8-alpine"
-dawarich_service_photon_image: "docker.io/rtuszik/photon-docker:2.5.0"
+dawarich_service_photon_image: "docker.io/rtuszik/photon-docker:2.5.0@sha256:c5babeb0ac396b485822036cf3c69e54fb6c79d699328a4e042e11bbd6f73f1a"
 
 dawarich_service_db_password: ""
 dawarich_service_secret_key_base: ""
