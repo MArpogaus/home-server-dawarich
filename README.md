@@ -7,7 +7,7 @@ PostGIS and draws it on a map.
 | Container | Job | Default memory ceiling |
 |---|---|---|
 | dawarich-db | PostgreSQL with PostGIS | 512M |
-| dawarich-redis | Job queue and cache | 128M |
+| dawarich-redis | Job queue and cache | 256M |
 | dawarich-app | Rails web app and API on the loopback port | 1G |
 | dawarich-sidekiq | Background jobs, such as imports and stats | 1G |
 | dawarich-photon | Address lookup, only with a database ("Address lookup") | 2G |
@@ -53,7 +53,8 @@ threads.
 - Before each snapshot, `pg_dumpall` writes the database into the service
   subvolume, so the snapshot holds a consistent copy.
 - Redis holds Sidekiq's job queue. At 3/4 of its memory ceiling it refuses
-  new writes instead of dropping jobs or being killed.
+  new writes instead of dropping jobs or being killed. It also keeps each
+  answer of Photon for a day, about 60 MB per 100,000 points.
 - An outside provider for the address lookup receives every position. Its key
   goes on the admin page `/admin/settings`, which stores it encrypted.
 - Each user turns on two-factor login at `/settings/two_factor`.
@@ -87,27 +88,8 @@ the memory ceiling is the Java heap.
 
 ## Proxy site and phones
 
-The entry in `bunker_service_sites` of `home-server`:
-
-```yaml
-dawarich:
-  options:
-    REVERSE_PROXY_WS: true
-    ALLOWED_METHODS: "GET|POST|HEAD|PUT|PATCH|DELETE"
-    MAX_CLIENT_SIZE: 1m
-    LIMIT_CONN_MAX_HTTP1: 50
-    LIMIT_CONN_MAX_HTTP2: 300
-    BAD_BEHAVIOR_STATUS_CODES: "400 401 403 405 444"
-    BAD_BEHAVIOR_THRESHOLD: 25
-    INTERCEPTED_ERROR_CODES: "400 403 404 405 413 429 500 501 502 503 504"
-    BLACKLIST_URI: ^/+(rails|setup|api-docs|sidekiq|admin|metrics|auth|shared|api/v1/auth)(/|\.|$)
-    CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100 953120
-  limit_req_urls:
-    - {url: ^/assets/, rate: 500r/s}
-    - {url: ^/maps/, rate: 100r/s}
-    - {url: ^/cable, rate: 10r/s}
-    - {url: ^/api/v1/, rate: 30r/s}
-```
+`examples/vm/group_vars/all/vars.yml` of `home-server` has the entry `dawarich`
+of `bunker_service_sites`. Copy it to your deployment.
 
 - `BLACKLIST_URI` answers 403 to the paths that work without a login, such as
   `/rails/active_storage/direct_uploads`, which stores files for anyone. It
@@ -122,6 +104,9 @@ dawarich:
   with an SSH tunnel.
 - CRS rules 953100 and 953120 find PHP text in Dawarich's pages and in its map
   file of the countries, and cut them off.
+- The session cookie is encrypted, so its text is random. Now and then it looks
+  like an SQL injection to the CRS, which then refuses every page.
+  `CUSTOM_CONF_MODSEC_DAWARICH_SESSION` keeps the CRS out of this one cookie.
 - A page loads over 300 script files at once, more than BunkerWeb's default of
   100 HTTP/2 streams per address. Each open tab keeps WebSockets, which count
   as HTTP/1 connections.
@@ -142,11 +127,10 @@ key is on the account page, `/users/edit`, and works like a password.
 
 The contract is in `home-server-template/README.md`.
 
-## LLM coding tools
+## Use of LLM Coding Tools
 
-LLM-based coding tools write most of the code and documentation of this
-project. The maintainer sets the goals and the design, reviews every change and
-is responsible for it. Each change runs on a VM before it reaches a host.
+This project was developed with the help of LLM coding assistants. The authors
+reviewed and take responsibility for all content.
 
 ## License
 

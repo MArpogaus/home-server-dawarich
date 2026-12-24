@@ -11,7 +11,6 @@ later release on the same version adds a counter: `1.15.2-1`, `1.15.2-2`.
 
 ## Checks in this repository
 
-- Hooks: the basics, ansible-lint and commitizen.
 - Ansible variables are `<role>_*`.
 - Renovate updates the container image tags in the role defaults, through the
   preset that `.github/renovate.json` extends.
