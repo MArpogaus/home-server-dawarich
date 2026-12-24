@@ -1,0 +1,13 @@
+[Unit]
+ConditionPathExists={{ service_home }}/data/photon/photon_data
+
+[Container]
+Image={{ dawarich_service_photon_image }}
+ContainerName=dawarich-photon
+Volume={{ service_home }}/data/photon:/photon/data:Z
+Entrypoint=java
+Exec=-Xmx{{ (quadlet_service_memory.photon | human_to_bytes) // 2 }} -jar /photon/photon.jar serve -data-dir /photon/data -listen-ip 127.0.0.1
+HealthCmd=curl -sfo /dev/null http://127.0.0.1:2322/status
+HealthInterval=30s
+HealthStartPeriod=300s
+HealthOnFailure=kill

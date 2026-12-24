@@ -10,6 +10,7 @@ PostGIS and draws it on a map.
 | dawarich-redis | Job queue and cache | 128M |
 | dawarich-app | Rails web app and API on the loopback port | 1G |
 | dawarich-sidekiq | Background jobs, such as imports and stats | 1G |
+| dawarich-photon | Address lookup, only with a database ("Address lookup") | 2G |
 
 ## Configuration
 
@@ -53,11 +54,36 @@ threads.
   subvolume, so the snapshot holds a consistent copy.
 - Redis holds Sidekiq's job queue. At 3/4 of its memory ceiling it refuses
   new writes instead of dropping jobs or being killed.
-- Reverse geocoding needs a provider, such as `PHOTON_API_HOST`. A provider
-  key goes on the admin page `/admin/settings`, which stores it encrypted.
+- An outside provider for the address lookup receives every position. Its key
+  goes on the admin page `/admin/settings`, which stores it encrypted.
 - Each user turns on two-factor login at `/settings/two_factor`.
 - Mail needs a secret in the config, which carries none, so it stays off. A
   forgotten password needs the Rails console.
+
+## Address lookup
+
+Photon finds the country and the city of each point. It answers on the pod's
+loopback address, so no position leaves the host. The container starts only
+when `data/photon/photon_data` exists. The unpacked Europe database takes about
+50 GB, the planet database about 95 GB
+(<https://download1.graphhopper.com/public>). Its version must match the Photon
+version in the image. The database lies in a subvolume of its own, which the
+snapshots and the backup leave out. After a restore, unpack it again.
+
+1. As the service user, unpack a database beside its target, then move it:
+
+   ```bash
+   cd ~/data/photon && mkdir new && set -o pipefail
+   curl -fL https://download1.graphhopper.com/public/europe/photon-db-europe-1.0-latest.tar.bz2 |
+     tar xj -C new && mv new/photon_data . && rmdir new
+   ```
+
+2. Set `PHOTON_API_HOST: 127.0.0.1:2322` in `dawarich_service_config` and
+   deploy. The nightly job looks up every point that has no address yet.
+
+To update the database, unpack the new one into `new`. Then stop
+`dawarich-photon.service`, replace `photon_data` and start the service. Half of
+the memory ceiling is the Java heap.
 
 ## Proxy site and phones
 
@@ -69,21 +95,38 @@ dawarich:
     REVERSE_PROXY_WS: true
     ALLOWED_METHODS: "GET|POST|HEAD|PUT|PATCH|DELETE"
     MAX_CLIENT_SIZE: 1m
+    LIMIT_CONN_MAX_HTTP1: 50
+    LIMIT_CONN_MAX_HTTP2: 300
     BAD_BEHAVIOR_STATUS_CODES: "400 401 403 405 444"
-    BLACKLIST_URI: ^/+(rails|setup|api-docs|sidekiq|admin|metrics|auth|s|shared|api/v1/(auth|shared))(/|\.|$)
-    CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100
+    BAD_BEHAVIOR_THRESHOLD: 25
+    INTERCEPTED_ERROR_CODES: "400 403 404 405 413 429 500 501 502 503 504"
+    BLACKLIST_URI: ^/+(rails|setup|api-docs|sidekiq|admin|metrics|auth|shared|api/v1/auth)(/|\.|$)
+    CUSTOM_CONF_MODSEC_DAWARICH: SecRuleRemoveById 953100 953120
   limit_req_urls:
-    - {url: ^/assets/, rate: 100r/s}
+    - {url: ^/assets/, rate: 500r/s}
+    - {url: ^/maps/, rate: 100r/s}
+    - {url: ^/cable, rate: 10r/s}
     - {url: ^/api/v1/, rate: 30r/s}
 ```
 
 - `BLACKLIST_URI` answers 403 to the paths that work without a login, such as
   `/rails/active_storage/direct_uploads`, which stores files for anyone. It
-  also closes shared links, the first-admin setup, the API docs and the admin
-  pages.
+  also closes the shared statistics and achievements, the first-admin setup,
+  the API docs and the admin pages.
+- Shared links (`/s/<id>`) open without a login, until they expire or are
+  revoked. Their passphrase page has the status 401, so the proxy must not
+  replace that status with its own error page. To close them, add `s` and
+  `api/v1/shared` to `BLACKLIST_URI`. `monitoring/alloy-redact.txt` keeps the
+  ids out of the logs.
 - Imports and file downloads use `/rails/`. Use them through the loopback port
   with an SSH tunnel.
-- CRS rule 953100 finds PHP error text in Dawarich's pages and cuts them off.
+- CRS rules 953100 and 953120 find PHP text in Dawarich's pages and in its map
+  file of the countries, and cut them off.
+- A page loads over 300 script files at once, more than BunkerWeb's default of
+  100 HTTP/2 streams per address. Each open tab keeps WebSockets, which count
+  as HTTP/1 connections.
+- CRS answers 403 to the browser's reports to `/csp-reports`, one per page. With
+  the default `BAD_BEHAVIOR_THRESHOLD` of 10 they ban a busy user.
 - Turn on two-factor login before the site goes live.
 - To serve a phone alone, set `BLACKLIST_URI` to
   `^(?!/api/v1/(traccar/points|health)$)`.
