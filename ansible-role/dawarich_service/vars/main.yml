@@ -19,6 +19,7 @@ dawarich_service_memory_defaults:
   sidekiq: 1G
   db: 512M
   redis: 128M
+  photon: 2G
 dawarich_service_cpu_defaults: {}
 
 quadlet_service_required:

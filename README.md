@@ -10,6 +10,7 @@ PostGIS and draws it on a map.
 | dawarich-redis | Job queue and cache | 128M |
 | dawarich-app | Rails web app and API on the loopback port | 1G |
 | dawarich-sidekiq | Background jobs, such as imports and stats | 1G |
+| dawarich-photon | Address lookup, only with a database ("Address lookup") | 2G |
 
 ## Configuration
 
@@ -53,11 +54,36 @@ threads.
   subvolume, so the snapshot holds a consistent copy.
 - Redis holds Sidekiq's job queue. At 3/4 of its memory ceiling it refuses
   new writes instead of dropping jobs or being killed.
-- Reverse geocoding needs a provider, such as `PHOTON_API_HOST`. A provider
-  key goes on the admin page `/admin/settings`, which stores it encrypted.
+- An outside provider for the address lookup receives every position. Its key
+  goes on the admin page `/admin/settings`, which stores it encrypted.
 - Each user turns on two-factor login at `/settings/two_factor`.
 - Mail needs a secret in the config, which carries none, so it stays off. A
   forgotten password needs the Rails console.
+
+## Address lookup
+
+Photon finds the country and the city of each point. It answers on the pod's
+loopback address, so no position leaves the host. The container starts only
+when `data/photon/photon_data` exists. The unpacked Europe database takes about
+50 GB, the planet database about 95 GB
+(<https://download1.graphhopper.com/public>). Its version must match the Photon
+version in the image. The database lies in a subvolume of its own, which the
+snapshots and the backup leave out. After a restore, unpack it again.
+
+1. As the service user, unpack a database beside its target, then move it:
+
+   ```bash
+   cd ~/data/photon && mkdir new && set -o pipefail
+   curl -fL https://download1.graphhopper.com/public/europe/photon-db-europe-1.0-latest.tar.bz2 |
+     tar xj -C new && mv new/photon_data . && rmdir new
+   ```
+
+2. Set `PHOTON_API_HOST: 127.0.0.1:2322` in `dawarich_service_config` and
+   deploy. The nightly job looks up every point that has no address yet.
+
+To update the database, unpack the new one into `new`. Then stop
+`dawarich-photon.service`, replace `photon_data` and start the service. Half of
+the memory ceiling is the Java heap.
 
 ## Proxy site and phones
 

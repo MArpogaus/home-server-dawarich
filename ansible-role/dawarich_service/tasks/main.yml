@@ -18,6 +18,11 @@
       loop_control:
         label: "{{ item.item }}"
 
+    - name: Keep the Photon database out of the snapshots with a subvolume of its own
+      ansible.builtin.command:
+        cmd: btrfs subvolume create {{ (service_home ~ '/data/photon') | quote }}
+        creates: "{{ service_home }}/data/photon"
+
 - name: Deploy the Quadlets
   ansible.builtin.import_role:
     name: quadlet_service
